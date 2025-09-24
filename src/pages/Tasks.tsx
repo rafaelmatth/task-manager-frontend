@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
@@ -6,6 +6,8 @@ import { TaskFilters } from '../components/tasks/TaskFilters';
 import { Pagination } from '../components/ui/Pagination';
 import { useTaskStore } from '../store/taskStore';
 import { TasksFilters } from '../services/taskService';
+import { useDebounce } from '../hooks/useDebounce';
+import { useTaskFilters } from '../hooks/useTaskFilters';
 
 export const Tasks: React.FC = () => {
   const navigate = useNavigate();
@@ -22,11 +24,28 @@ export const Tasks: React.FC = () => {
     setPage
   } = useTaskStore();
 
-  // Usar o tipo correto para filters
-  const [filters, setFilters] = useState<TasksFilters>({
-    search: '',
-    status: ''
-  });
+
+  const [searchInput, setSearchInput] = useState('');
+
+  const [statusFilter, setStatusFilter] = useState('');
+
+  const debouncedSearch = useDebounce(searchInput, 900);
+
+  const filters = useMemo(() => ({
+    search: debouncedSearch,
+    status: statusFilter
+  }), [debouncedSearch, statusFilter]);
+
+  const filteredTasks = useTaskFilters(tasks, filters);
+  const handleSearchChange = (newFilters: TasksFilters) => {
+    setSearchInput(newFilters.search || '');
+    setStatusFilter(newFilters.status || '');
+  };
+
+  const handleClearFilters = () => {
+    setSearchInput('');
+    setStatusFilter('');
+  };
 
   useEffect(() => {
     fetchTasks(filters);
@@ -40,7 +59,6 @@ export const Tasks: React.FC = () => {
     }
   };
 
-
   const handleDelete = async (id: number, title: string) => {
     if (window.confirm(`Tem certeza que deseja excluir a tarefa "${title}"?`)) {
       await deleteTask(id);
@@ -52,10 +70,10 @@ export const Tasks: React.FC = () => {
     setPage(page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
-  
+
   const handleFilterChange = (newFilters: TasksFilters) => {
-    setFilters(newFilters);
-    setPage(1); 
+    setSearchInput(newFilters.search || '');
+    setStatusFilter(newFilters.status || '');
   };
 
   if (loading) {
@@ -83,19 +101,32 @@ export const Tasks: React.FC = () => {
         </Link>
       </div>
 
-      <TaskFilters filters={filters} onFiltersChange={handleFilterChange} />
+      <TaskFilters
+        filters={{ search: searchInput, status: statusFilter }}
+        onFiltersChange={handleSearchChange}
+      />
 
       <div className="flex justify-between items-center">
-        <span className="text-sm text-gray-600">
-          Página {currentPage} de {totalPages} •
-          {filters.search && ` Busca: "${filters.search}"`}
-          {filters.status && ` Status: ${filters.status === 'in_progress' ? 'Em Andamento' :
-            filters.status === 'completed' ? 'Concluída' : 'Pendente'}`}
-        </span>
+        <div className="flex items-center space-x-2">
+          <span className="text-sm text-gray-600">
+            Mostrando {filteredTasks.length} de {tasks.length} tarefas
+            {filters.search && ` • Busca: "${filters.search}"`}
+            {filters.status && ` • Status: ${filters.status === 'in_progress' ? 'Em Andamento' :
+              filters.status === 'completed' ? 'Concluída' : 'Pendente'}`}
+          </span>
+
+          {/* Indicador de que o debounce está funcionando */}
+          {searchInput !== debouncedSearch && (
+            <div className="flex items-center space-x-1">
+              <div className="w-2 h-2 bg-blue-600 rounded-full animate-pulse"></div>
+              <span className="text-xs text-blue-600">Digitando...</span>
+            </div>
+          )}
+        </div>
 
         {(filters.search || filters.status) && (
           <button
-            onClick={() => handleFilterChange({ search: '', status: '' })}
+            onClick={handleClearFilters}
             className="text-sm text-primary-600 hover:text-primary-800"
           >
             Limpar filtros
