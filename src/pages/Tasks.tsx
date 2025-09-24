@@ -129,7 +129,10 @@ export const Tasks: React.FC = () => {
                     </td>
                     <td className="py-3 px-4">{new Date(task.dueDate).toLocaleDateString('pt-BR')}</td>
                     <td className="py-3 px-4 space-x-2">
-                      <Link to={`/tasks/edit/${task.id}`} className="text-blue-600 hover:text-blue-800 text-sm">
+                      <Link to={`/tasks/view/${task.id}`} className="text-blue-600 hover:text-blue-800 text-sm">
+                        Visualizar
+                      </Link>
+                      <Link to={`/tasks/edit/${task.id}`} className="text-green-600 hover:text-green-800 text-sm">
                         Editar
                       </Link>
                       <button

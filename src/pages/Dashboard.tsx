@@ -38,17 +38,17 @@ export const Dashboard: React.FC = () => {
           <div className="text-2xl font-bold text-blue-600">{stats.total}</div>
           <div className="text-gray-600">Total</div>
         </Card>
-        
+
         <Card className="p-6 text-center">
           <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
           <div className="text-gray-600">Pendentes</div>
         </Card>
-        
+
         <Card className="p-6 text-center">
           <div className="text-2xl font-bold text-green-600">{stats.completed}</div>
           <div className="text-gray-600">Concluídas</div>
         </Card>
-        
+
         <Card className="p-6 text-center">
           <div className="text-2xl font-bold text-orange-600">{stats.inProgress}</div>
           <div className="text-gray-600">Em Andamento</div>
@@ -62,7 +62,7 @@ export const Dashboard: React.FC = () => {
             Ver todas
           </Link>
         </div>
-        
+
         <div className="space-y-3">
           {recentTasks.length === 0 ? (
             <p className="text-gray-600 text-center py-4">Nenhuma tarefa encontrada.</p>
@@ -70,14 +70,18 @@ export const Dashboard: React.FC = () => {
             recentTasks.map((task) => (
               <div key={task.id} className="flex justify-between items-center p-3 bg-gray-50 rounded">
                 <div>
-                  <span className="font-medium">{task.title}</span>
-                  <span className={`ml-2 px-2 py-1 rounded-full text-xs ${
-                    task.status === 'completed' ? 'bg-green-100 text-green-800' :
-                    task.status === 'in-progress' ? 'bg-yellow-100 text-yellow-800' :
-                    'bg-blue-100 text-blue-800'
-                  }`}>
-                    {task.status === 'completed' ? 'Concluída' : 
-                     task.status === 'in-progress' ? 'Em Andamento' : 'Pendente'}
+                  <Link
+                    to={`/tasks/view/${task.id}`}
+                    className="font-medium text-blue-600 hover:text-blue-800"
+                  >
+                    {task.title}
+                  </Link>
+                  <span className={`ml-2 px-2 py-1 rounded-full text-xs ${task.status === 'completed' ? 'bg-green-100 text-green-800' :
+                      task.status === 'in-progress' ? 'bg-yellow-100 text-yellow-800' :
+                        'bg-blue-100 text-blue-800'
+                    }`}>
+                    {task.status === 'completed' ? 'Concluída' :
+                      task.status === 'in-progress' ? 'Em Andamento' : 'Pendente'}
                   </span>
                 </div>
                 <span className="text-sm text-gray-500">

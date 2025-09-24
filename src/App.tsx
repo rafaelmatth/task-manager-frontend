@@ -6,6 +6,7 @@ import { Tasks } from './pages/Tasks';
 import { Profile } from './pages/Profile';
 import TasksCreate from './pages/tasks/Create';
 import TasksEdit from './pages/tasks/Edit';
+import TaskView from './pages/tasks/View';
 import { ToastProvider } from './components/ui/ToastProvider';
 
 import './index.css';
@@ -21,6 +22,7 @@ function App() {
             <Route path="/tasks" element={<Tasks />} />
             <Route path="/tasks/create" element={<TasksCreate />} />
             <Route path="/tasks/edit/:id" element={<TasksEdit />} />
+            <Route path="/tasks/view/:id" element={<TaskView />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="*" element={<div>Página não encontrada</div>} />
           </Routes>
