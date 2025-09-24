@@ -1,24 +1,36 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { TaskFilters } from '../components/tasks/TaskFilters';
-import { useTasks } from '../hooks/useTasks';
+import { Pagination } from '../components/ui/Pagination';
 import { useTaskStore } from '../store/taskStore';
-import { useTaskFilters } from '../hooks/useTaskFilters';
+import { TasksFilters } from '../services/taskService';
 
 export const Tasks: React.FC = () => {
   const navigate = useNavigate();
-  const { tasks, loading, error } = useTasks();
-  const { deleteTask } = useTaskStore();
+  const {
+    tasks,
+    loading,
+    error,
+    fetchTasks,
+    deleteTask,
+    currentPage,
+    totalPages,
+    totalTasks,
+    itemsPerPage,
+    setPage
+  } = useTaskStore();
 
-  const [filters, setFilters] = useState({
+  // Usar o tipo correto para filters
+  const [filters, setFilters] = useState<TasksFilters>({
     search: '',
-    status: '',
-    priority: ''
+    status: ''
   });
 
-  const filteredTasks = useTaskFilters(tasks, filters);
+  useEffect(() => {
+    fetchTasks(filters);
+  }, [currentPage, filters, fetchTasks]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -28,10 +40,22 @@ export const Tasks: React.FC = () => {
     }
   };
 
+
   const handleDelete = async (id: number, title: string) => {
     if (window.confirm(`Tem certeza que deseja excluir a tarefa "${title}"?`)) {
       await deleteTask(id);
+      fetchTasks(filters);
     }
+  };
+
+  const handlePageChange = (page: number) => {
+    setPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+  
+  const handleFilterChange = (newFilters: TasksFilters) => {
+    setFilters(newFilters);
+    setPage(1); 
   };
 
   if (loading) {
@@ -59,17 +83,19 @@ export const Tasks: React.FC = () => {
         </Link>
       </div>
 
-      <TaskFilters filters={filters} onFiltersChange={setFilters} />
+      <TaskFilters filters={filters} onFiltersChange={handleFilterChange} />
 
       <div className="flex justify-between items-center">
         <span className="text-sm text-gray-600">
-          Mostrando {filteredTasks.length} de {tasks.length} tarefas
-          {filters.search && ` • Busca: "${filters.search}"`}
+          Página {currentPage} de {totalPages} •
+          {filters.search && ` Busca: "${filters.search}"`}
+          {filters.status && ` Status: ${filters.status === 'in_progress' ? 'Em Andamento' :
+            filters.status === 'completed' ? 'Concluída' : 'Pendente'}`}
         </span>
 
-        {(filters.search || filters.status || filters.priority) && (
+        {(filters.search || filters.status) && (
           <button
-            onClick={() => setFilters({ search: '', status: '', priority: '' })}
+            onClick={() => handleFilterChange({ search: '', status: '' })}
             className="text-sm text-primary-600 hover:text-primary-800"
           >
             Limpar filtros
@@ -78,10 +104,10 @@ export const Tasks: React.FC = () => {
       </div>
 
       <Card className="p-6">
-        {filteredTasks.length === 0 ? (
+        {tasks.length === 0 ? (
           <div className="text-center py-8">
             <p className="text-gray-600">
-              {tasks.length === 0 ? 'Nenhuma tarefa encontrada.' : 'Nenhuma tarefa corresponde aos filtros.'}
+              {totalTasks === 0 ? 'Nenhuma tarefa encontrada.' : 'Nenhuma tarefa corresponde aos filtros.'}
             </p>
             <Link to="/tasks/create">
               <Button className="mt-4">Criar Primeira Tarefa</Button>
@@ -99,7 +125,7 @@ export const Tasks: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredTasks.map((task) => (
+                {tasks.map((task) => (
                   <tr key={task.id} className="border-b border-gray-100 hover:bg-gray-50">
                     <td className="py-3 px-4 font-medium">{task.title}</td>
                     <td className="py-3 px-4">
@@ -130,11 +156,13 @@ export const Tasks: React.FC = () => {
           </div>
         )}
       </Card>
-
-      <div className="text-sm text-gray-600">
-        Total de {filteredTasks.length} tarefa{filteredTasks.length !== 1 ? 's' : ''} filtrada{filteredTasks.length !== 1 ? 's' : ''}
-        {tasks.length !== filteredTasks.length && ` de ${tasks.length} no total`}
-      </div>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={totalTasks}
+        itemsPerPage={itemsPerPage}
+        onPageChange={handlePageChange}
+      />
     </div>
   );
 };

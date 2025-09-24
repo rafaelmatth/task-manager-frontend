@@ -5,7 +5,6 @@ import toast from 'react-hot-toast';
 
 interface TaskStore {
   tasks: Task[];
-  totalTasks: number;
   currentTask: Task | null;
   stats: TasksStats | null;
   loading: boolean;
@@ -15,6 +14,8 @@ interface TaskStore {
   setTasks: (tasks: Task[]) => void;
   setCurrentTask: (task: Task | null) => void;
   setStats: (stats: TasksStats) => void;
+  setPage: (page: number) => void;
+
 
   // API Actions
   fetchTasks: (filters?: TasksFilters) => Promise<void>;
@@ -27,17 +28,30 @@ interface TaskStore {
   // Utility
   getTaskById: (id: number) => Task | undefined;
   clearError: () => void;
+
+
+  // Paginação
+  currentPage: number;
+  itemsPerPage: number;
+  totalTasks: number;
+  totalPages: number;
+
 }
 
 export const useTaskStore = create<TaskStore>()(
   persist(
     (set, get) => ({
       tasks: [],
-      totalTasks: 0,
       currentTask: null,
       stats: null,
       loading: false,
       error: null,
+
+      // Estado de paginação
+      currentPage: 1,
+      totalTasks: 0,
+      itemsPerPage: 10,
+      totalPages: 1,
 
       // Synchronous actions
       setTasks: (tasks) => set({ tasks }),
@@ -51,16 +65,35 @@ export const useTaskStore = create<TaskStore>()(
       clearError: () => set({ error: null }),
 
       // API Actions
-      fetchTasks: async (filters) => {
+      fetchTasks: async (filters = {}) => {
         set({ loading: true, error: null });
+
         try {
-          const response = await taskService.getTasks(filters);
-          set({ tasks: response.tasks, loading: false, totalTasks: response.total });
+          // Usar página atual da store se não especificada
+          const page = filters.page || get().currentPage;
+          const limit = filters.limit || get().itemsPerPage;
+
+          const response = await taskService.getTasks({
+            ...filters,
+            page,
+            limit
+          });
+
+          set({
+            tasks: response.tasks,
+            totalTasks: response.total,
+            totalPages: Math.ceil(response.total / limit),
+            currentPage: page,
+            loading: false
+          });
         } catch (error: any) {
           const errorMessage = error.response?.data?.message || 'Erro ao carregar tarefas';
           set({ error: errorMessage, loading: false });
-          toast.error(errorMessage);
         }
+      },
+
+      setPage: (page: number) => {
+        set({ currentPage: page });
       },
 
       fetchTaskById: async (id: number) => {

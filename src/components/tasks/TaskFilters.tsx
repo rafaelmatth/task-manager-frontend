@@ -1,13 +1,11 @@
 import React from 'react';
 import { Card } from '../ui/Card';
 import { Input } from '../ui/Input';
+import { TasksFilters } from '../../services/taskService';
 
 interface TaskFiltersProps {
-  filters: {
-    search: string;
-    status: string;
-  };
-  onFiltersChange: (filters: any) => void;
+  filters: TasksFilters;
+  onFiltersChange: (filters: TasksFilters) => void;
 }
 
 export const TaskFilters: React.FC<TaskFiltersProps> = ({ filters, onFiltersChange }) => {
@@ -21,7 +19,7 @@ export const TaskFilters: React.FC<TaskFiltersProps> = ({ filters, onFiltersChan
           <Input
             type="text"
             placeholder="Buscar tarefas..."
-            value={filters.search}
+            value={filters.search || ''}
             onChange={(e) => onFiltersChange({ ...filters, search: e.target.value })}
           />
         </div>
@@ -30,7 +28,7 @@ export const TaskFilters: React.FC<TaskFiltersProps> = ({ filters, onFiltersChan
             Status
           </label>
           <select
-            value={filters.status}
+            value={filters.status || ''}
             onChange={(e) => onFiltersChange({ ...filters, status: e.target.value })}
             className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500"
           >
@@ -40,7 +38,6 @@ export const TaskFilters: React.FC<TaskFiltersProps> = ({ filters, onFiltersChan
             <option value="completed">Concluída</option>
           </select>
         </div>
-
         <div className="flex items-end">
           <button
             onClick={() => onFiltersChange({ search: '', status: '' })}

@@ -1,7 +1,9 @@
 import { useMemo } from 'react';
 import { Task } from '../store/types';
+import { TasksFilters } from '../services/taskService';
 
-export const useTaskFilters = (tasks: Task[], filters: { search: string; status: string }) => { // Removido priority
+
+export const useTaskFilters = (tasks: Task[], filters: TasksFilters) => {
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
       const matchesSearch = !filters.search ||

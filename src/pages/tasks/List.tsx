@@ -6,13 +6,14 @@ import { TaskFilters } from '../../components/tasks/TaskFilters';
 import { useTasks } from '../../hooks/useTasks';
 import { useTaskStore } from '../../store/taskStore';
 import { useTaskFilters } from '../../hooks/useTaskFilters';
+import { TasksFilters } from '../../services/taskService';
 
 export const Tasks: React.FC = () => {
   const navigate = useNavigate();
   const { tasks, loading, error } = useTasks();
-  const { deleteTask } = useTaskStore();
+  const { deleteTask, setPage } = useTaskStore();
 
-  const [filters, setFilters] = useState({
+  const [filters, setFilters] = useState<TasksFilters>({
     search: '',
     status: ''
   });
@@ -31,6 +32,11 @@ export const Tasks: React.FC = () => {
     if (window.confirm(`Tem certeza que deseja excluir a tarefa "${title}"?`)) {
       await deleteTask(id);
     }
+  };
+
+  const handleFilterChange = (newFilters: TasksFilters) => {
+    setFilters(newFilters);
+    setPage(1);
   };
 
   if (loading) {
@@ -58,14 +64,14 @@ export const Tasks: React.FC = () => {
         </Link>
       </div>
 
-      <TaskFilters filters={filters} onFiltersChange={setFilters} />
+      <TaskFilters filters={filters} onFiltersChange={handleFilterChange} />
 
       <div className="flex justify-between items-center">
         <span className="text-sm text-gray-600">
           Mostrando {filteredTasks.length} de {tasks.length} tarefas
           {filters.search && ` • Busca: "${filters.search}"`}
-          {filters.status && ` • Status: ${filters.status === 'in_progress' ? 'Em Andamento' : 
-                            filters.status === 'completed' ? 'Concluída' : 'Pendente'}`}
+          {filters.status && ` • Status: ${filters.status === 'in_progress' ? 'Em Andamento' :
+            filters.status === 'completed' ? 'Concluída' : 'Pendente'}`}
         </span>
 
         {(filters.search || filters.status) && (
@@ -105,8 +111,8 @@ export const Tasks: React.FC = () => {
                     <td className="py-3 px-4 font-medium">{task.title}</td>
                     <td className="py-3 px-4">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(task.status)}`}>
-                        {task.status === 'completed' ? 'Concluída' : 
-                         task.status === 'in_progress' ? 'Em Andamento' : 'Pendente'}
+                        {task.status === 'completed' ? 'Concluída' :
+                          task.status === 'in_progress' ? 'Em Andamento' : 'Pendente'}
                       </span>
                     </td>
                     <td className="py-3 px-4">{new Date(task.createdAt).toLocaleDateString('pt-BR')}</td>

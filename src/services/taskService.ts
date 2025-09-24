@@ -28,7 +28,7 @@ export interface TasksResponse {
 }
 
 export interface TasksFilters {
-  status?: 'pending' | 'in_progress' | 'completed';
+  status?: 'pending' | 'in_progress' | 'completed' | string;
   search?: string;
   page?: number;
   limit?: number;
@@ -48,7 +48,7 @@ export const taskService = {
 
   async getTasks(filters?: TasksFilters): Promise<TasksResponse> {
     const params = new URLSearchParams();
-    
+
     if (filters?.status) params.append('status', filters.status);
     if (filters?.search) params.append('search', filters.search);
     if (filters?.page) params.append('page', filters.page.toString());
