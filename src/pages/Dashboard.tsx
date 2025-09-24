@@ -5,13 +5,13 @@ import { Button } from '../components/ui/Button';
 import { useTasks } from '../hooks/useTasks';
 
 export const Dashboard: React.FC = () => {
-  const { tasks, loading } = useTasks();
+  const { tasks, totalTasks, stats, loading } = useTasks();
 
-  const stats = {
-    pending: tasks.filter(task => task.status === 'pending').length,
-    completed: tasks.filter(task => task.status === 'completed').length,
-    inProgress: tasks.filter(task => task.status === 'in_progress').length,
-    total: tasks.length
+  const tasksStats = {
+    pending: stats?.pending || 0,
+    completed: stats?.completed || 0,
+    inProgress: stats?.in_progress || 0,
+    total: totalTasks,
   };
 
   const recentTasks = tasks.slice(0, 5);
@@ -35,22 +35,22 @@ export const Dashboard: React.FC = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="p-6 text-center">
-          <div className="text-2xl font-bold text-blue-600">{stats.total}</div>
+          <div className="text-2xl font-bold text-blue-600">{tasksStats.total}</div>
           <div className="text-gray-600">Total</div>
         </Card>
 
         <Card className="p-6 text-center">
-          <div className="text-2xl font-bold text-yellow-600">{stats.pending}</div>
+          <div className="text-2xl font-bold text-yellow-600">{tasksStats.pending}</div>
           <div className="text-gray-600">Pendentes</div>
         </Card>
 
         <Card className="p-6 text-center">
-          <div className="text-2xl font-bold text-green-600">{stats.completed}</div>
+          <div className="text-2xl font-bold text-green-600">{tasksStats.completed}</div>
           <div className="text-gray-600">Concluídas</div>
         </Card>
 
         <Card className="p-6 text-center">
-          <div className="text-2xl font-bold text-orange-600">{stats.inProgress}</div>
+          <div className="text-2xl font-bold text-orange-600">{tasksStats.inProgress}</div>
           <div className="text-gray-600">Em Andamento</div>
         </Card>
       </div>

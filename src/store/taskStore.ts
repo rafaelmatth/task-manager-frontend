@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 
 interface TaskStore {
   tasks: Task[];
+  totalTasks: number;
   currentTask: Task | null;
   stats: TasksStats | null;
   loading: boolean;
@@ -32,6 +33,7 @@ export const useTaskStore = create<TaskStore>()(
   persist(
     (set, get) => ({
       tasks: [],
+      totalTasks: 0,
       currentTask: null,
       stats: null,
       loading: false,
@@ -53,7 +55,7 @@ export const useTaskStore = create<TaskStore>()(
         set({ loading: true, error: null });
         try {
           const response = await taskService.getTasks(filters);
-          set({ tasks: response.tasks, loading: false });
+          set({ tasks: response.tasks, loading: false, totalTasks: response.total });
         } catch (error: any) {
           const errorMessage = error.response?.data?.message || 'Erro ao carregar tarefas';
           set({ error: errorMessage, loading: false });
