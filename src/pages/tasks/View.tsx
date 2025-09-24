@@ -7,8 +7,7 @@ import { useTaskStore } from '../../store/taskStore';
 export const TaskView: React.FC = () => {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
-	const { getTaskById } = useTaskStore();
-	const { removeTask } = useTaskStore();
+	const { getTaskById, deleteTask } = useTaskStore();
 
 	if (!id) {
 		return (
@@ -36,32 +35,16 @@ export const TaskView: React.FC = () => {
 	const getStatusColor = (status: string) => {
 		switch (status) {
 			case 'completed': return 'bg-green-100 text-green-800 border-green-200';
-			case 'in-progress': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+			case 'in_progress': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
 			default: return 'bg-blue-100 text-blue-800 border-blue-200';
-		}
-	};
-
-	const getPriorityColor = (priority: string) => {
-		switch (priority) {
-			case 'high': return 'bg-red-100 text-red-800 border-red-200';
-			case 'medium': return 'bg-yellow-100 text-yellow-800 border-yellow-200';
-			default: return 'bg-green-100 text-green-800 border-green-200';
 		}
 	};
 
 	const getStatusText = (status: string) => {
 		switch (status) {
 			case 'completed': return 'Concluída';
-			case 'in-progress': return 'Em Andamento';
+			case 'in_progress': return 'Em Andamento';
 			default: return 'Pendente';
-		}
-	};
-
-	const getPriorityText = (priority: string) => {
-		switch (priority) {
-			case 'high': return 'Alta';
-			case 'medium': return 'Média';
-			default: return 'Baixa';
 		}
 	};
 
@@ -106,16 +89,14 @@ export const TaskView: React.FC = () => {
 							</div>
 
 							<div>
-								<label className="block text-sm font-medium text-gray-600 mb-1">Prioridade</label>
-								<span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-medium border ${getPriorityColor(task.priority)}`}>
-									{getPriorityText(task.priority)}
-								</span>
+								<label className="block text-sm font-medium text-gray-600 mb-1">ID da Tarefa</label>
+								<p className="text-gray-900 font-mono">#{task.id}</p>
 							</div>
 
 							<div>
-								<label className="block text-sm font-medium text-gray-600 mb-1">Data de Vencimento</label>
+								<label className="block text-sm font-medium text-gray-600 mb-1">Criada em</label>
 								<p className="text-gray-900">
-									{new Date(task.dueDate).toLocaleDateString('pt-BR')}
+									{new Date(task.createdAt).toLocaleDateString('pt-BR')}
 								</p>
 							</div>
 
@@ -145,7 +126,7 @@ export const TaskView: React.FC = () => {
 								className="w-full justify-center"
 								onClick={async () => {
 									if (window.confirm(`Tem certeza que deseja excluir a tarefa "${task.title}"?`)) {
-										await removeTask(task.id);
+										await deleteTask(task.id);
 										navigate('/tasks');
 									}
 								}}
@@ -157,18 +138,22 @@ export const TaskView: React.FC = () => {
 
 					{/* Status da Tarefa */}
 					<Card className="p-6">
-						<h3 className="text-lg font-semibold mb-4">Status da Tarefa</h3>
+						<h3 className="text-lg font-semibold mb-4">Informações da Tarefa</h3>
 						<div className="space-y-2">
 							<div className="flex justify-between">
-								<span className="text-gray-600">Criada:</span>
+								<span className="text-gray-600">ID:</span>
+								<span className="font-medium">#{task.id}</span>
+							</div>
+							<div className="flex justify-between">
+								<span className="text-gray-600">Status:</span>
+								<span className="font-medium">{getStatusText(task.status)}</span>
+							</div>
+							<div className="flex justify-between">
+								<span className="text-gray-600">Criada em:</span>
 								<span className="font-medium">{new Date(task.createdAt).toLocaleDateString('pt-BR')}</span>
 							</div>
 							<div className="flex justify-between">
-								<span className="text-gray-600">Vencimento:</span>
-								<span className="font-medium">{new Date(task.dueDate).toLocaleDateString('pt-BR')}</span>
-							</div>
-							<div className="flex justify-between">
-								<span className="text-gray-600">Atualizada:</span>
+								<span className="text-gray-600">Atualizada em:</span>
 								<span className="font-medium">{new Date(task.updatedAt).toLocaleDateString('pt-BR')}</span>
 							</div>
 						</div>
@@ -179,4 +164,4 @@ export const TaskView: React.FC = () => {
 	);
 };
 
-export default TaskView;
+export default TaskView

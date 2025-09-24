@@ -1,153 +1,150 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { taskService, Task, CreateTaskData, UpdateTaskData, TasksFilters, TasksStats } from '../services/taskService';
 import toast from 'react-hot-toast';
-import { Task, TaskFormData } from './types';
 
 interface TaskStore {
   tasks: Task[];
+  currentTask: Task | null;
+  stats: TasksStats | null;
   loading: boolean;
   error: string | null;
-  
+
   // Actions
   setTasks: (tasks: Task[]) => void;
-  addTask: (taskData: TaskFormData) => void;
-  updateTask: (id: number, taskData: TaskFormData) => void;
-  deleteTask: (id: number) => void;
-  getTaskById: (id: number) => Task | undefined;
-  
-  // Simulated API calls
-  fetchTasks: () => Promise<void>;
-  createTask: (taskData: TaskFormData) => Promise<void>;
-  editTask: (id: number, taskData: TaskFormData) => Promise<void>;
-  removeTask: (id: number) => Promise<void>;
-}
+  setCurrentTask: (task: Task | null) => void;
+  setStats: (stats: TasksStats) => void;
 
-// Mock data inicial
-const initialTasks: Task[] = [
-  {
-    id: 1,
-    title: 'Reunião com cliente',
-    description: 'Reunião para alinhamento do projeto X',
-    dueDate: '2024-01-15',
-    priority: 'high',
-    status: 'pending',
-    createdAt: '2024-01-10T10:00:00Z',
-    updatedAt: '2024-01-10T10:00:00Z'
-  },
-  {
-    id: 2,
-    title: 'Relatório mensal',
-    description: 'Preparar relatório de atividades do mês',
-    dueDate: '2024-01-10',
-    priority: 'medium',
-    status: 'completed',
-    createdAt: '2024-01-05T09:00:00Z',
-    updatedAt: '2024-01-09T15:30:00Z'
-  },
-  {
-    id: 3,
-    title: 'Desenvolver feature X',
-    description: 'Implementar nova funcionalidade do sistema',
-    dueDate: '2024-01-20',
-    priority: 'high',
-    status: 'in-progress',
-    createdAt: '2024-01-08T14:00:00Z',
-    updatedAt: '2024-01-10T11:20:00Z'
-  }
-];
+  // API Actions
+  fetchTasks: (filters?: TasksFilters) => Promise<void>;
+  fetchTaskById: (id: number) => Promise<void>;
+  fetchTasksStats: () => Promise<void>;
+  createTask: (taskData: CreateTaskData) => Promise<void>;
+  updateTask: (id: number, taskData: UpdateTaskData) => Promise<void>;
+  deleteTask: (id: number) => Promise<void>;
+
+  // Utility
+  getTaskById: (id: number) => Task | undefined;
+  clearError: () => void;
+}
 
 export const useTaskStore = create<TaskStore>()(
   persist(
     (set, get) => ({
-      tasks: initialTasks,
+      tasks: [],
+      currentTask: null,
+      stats: null,
       loading: false,
       error: null,
 
       // Synchronous actions
       setTasks: (tasks) => set({ tasks }),
-      
-      addTask: (taskData) => {
-        const newTask: Task = {
-          id: Math.max(0, ...get().tasks.map(t => t.id)) + 1,
-          ...taskData,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString()
-        };
-        set(state => ({ tasks: [...state.tasks, newTask] }));
-      },
-
-      updateTask: (id, taskData) => {
-        set(state => ({
-          tasks: state.tasks.map(task =>
-            task.id === id
-              ? { ...task, ...taskData, updatedAt: new Date().toISOString() }
-              : task
-          )
-        }));
-      },
-
-      deleteTask: (id) => {
-        set(state => ({ tasks: state.tasks.filter(task => task.id !== id) }));
-      },
+      setCurrentTask: (task) => set({ currentTask: task }),
+      setStats: (stats) => set({ stats }),
 
       getTaskById: (id) => {
         return get().tasks.find(task => task.id === id);
       },
 
-      // Async actions atualizadas com toasts
-      fetchTasks: async () => {
+      clearError: () => set({ error: null }),
+
+      // API Actions
+      fetchTasks: async (filters) => {
         set({ loading: true, error: null });
         try {
-          await new Promise(resolve => setTimeout(resolve, 500));
-          set({ loading: false });
-        } catch (error) {
-          set({ error: 'Erro ao carregar tarefas', loading: false });
-          toast.error('Erro ao carregar tarefas');
+          const response = await taskService.getTasks(filters);
+          set({ tasks: response.tasks, loading: false });
+        } catch (error: any) {
+          const errorMessage = error.response?.data?.message || 'Erro ao carregar tarefas';
+          set({ error: errorMessage, loading: false });
+          toast.error(errorMessage);
         }
       },
 
-      createTask: async (taskData) => {
+      fetchTaskById: async (id: number) => {
         set({ loading: true, error: null });
         try {
-          await new Promise(resolve => setTimeout(resolve, 300));
-          get().addTask(taskData);
-          set({ loading: false });
+          const task = await taskService.getTaskById(id);
+          set({ currentTask: task, loading: false });
+        } catch (error: any) {
+          const errorMessage = error.response?.data?.message || 'Erro ao carregar tarefa';
+          set({ error: errorMessage, loading: false });
+          toast.error(errorMessage);
+        }
+      },
+
+      fetchTasksStats: async () => {
+        set({ loading: true, error: null });
+        try {
+          const stats = await taskService.getTasksStats();
+          set({ stats, loading: false });
+        } catch (error: any) {
+          const errorMessage = error.response?.data?.message || 'Erro ao carregar estatísticas';
+          set({ error: errorMessage, loading: false });
+        }
+      },
+
+      createTask: async (taskData: CreateTaskData) => {
+        set({ loading: true, error: null });
+        try {
+          const newTask = await taskService.createTask(taskData);
+          set(state => ({
+            tasks: [...state.tasks, newTask],
+            loading: false
+          }));
           toast.success('Tarefa criada com sucesso!');
-        } catch (error) {
-          set({ error: 'Erro ao criar tarefa', loading: false });
-          toast.error('Erro ao criar tarefa');
+        } catch (error: any) {
+          const errorMessage = error.response?.data?.message || 'Erro ao criar tarefa';
+          set({ error: errorMessage, loading: false });
+          toast.error(errorMessage);
+          throw error;
         }
       },
 
-      editTask: async (id, taskData) => {
+      updateTask: async (id: number, taskData: UpdateTaskData) => {
         set({ loading: true, error: null });
         try {
-          await new Promise(resolve => setTimeout(resolve, 300));
-          get().updateTask(id, taskData);
-          set({ loading: false });
+          const updatedTask = await taskService.updateTask(id, taskData);
+          set(state => ({
+            tasks: state.tasks.map(task =>
+              task.id === id ? updatedTask : task
+            ),
+            currentTask: state.currentTask?.id === id ? updatedTask : state.currentTask,
+            loading: false
+          }));
           toast.success('Tarefa atualizada com sucesso!');
-        } catch (error) {
-          set({ error: 'Erro ao atualizar tarefa', loading: false });
-          toast.error('Erro ao atualizar tarefa');
+        } catch (error: any) {
+          const errorMessage = error.response?.data?.message || 'Erro ao atualizar tarefa';
+          set({ error: errorMessage, loading: false });
+          toast.error(errorMessage);
+          throw error;
         }
       },
 
-      removeTask: async (id) => {
+      deleteTask: async (id: number) => {
         set({ loading: true, error: null });
         try {
-          await new Promise(resolve => setTimeout(resolve, 300));
-          get().deleteTask(id);
-          set({ loading: false });
+          await taskService.deleteTask(id);
+          set(state => ({
+            tasks: state.tasks.filter(task => task.id !== id),
+            currentTask: state.currentTask?.id === id ? null : state.currentTask,
+            loading: false
+          }));
           toast.success('Tarefa excluída com sucesso!');
-        } catch (error) {
-          set({ error: 'Erro ao excluir tarefa', loading: false });
-          toast.error('Erro ao excluir tarefa');
+        } catch (error: any) {
+          const errorMessage = error.response?.data?.message || 'Erro ao excluir tarefa';
+          set({ error: errorMessage, loading: false });
+          toast.error(errorMessage);
+          throw error;
         }
-      }
+      },
     }),
     {
-      name: 'task-storage', // Nome para o localStorage
-      skipHydration: false, // Mudar para false para habilitar a hidratação
+      name: 'task-storage',
+      partialize: (state) => ({
+        tasks: state.tasks,
+        stats: state.stats
+      }),
     }
   )
 );

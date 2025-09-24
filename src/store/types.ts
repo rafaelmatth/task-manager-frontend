@@ -1,18 +1,15 @@
 export interface Task {
   id: number;
   title: string;
-  description: string;
-  dueDate: string;
-  priority: 'low' | 'medium' | 'high';
-  status: 'pending' | 'in-progress' | 'completed';
+  description?: string;
+  status: 'pending' | 'in_progress' | 'completed'; 
   createdAt: string;
   updatedAt: string;
+  userId: number;
 }
 
 export interface TaskFormData {
   title: string;
-  description: string;
-  dueDate: string;
-  priority: 'low' | 'medium' | 'high';
-  status: 'pending' | 'in-progress' | 'completed';
+  description?: string;
+  status: 'pending' | 'in_progress' | 'completed';
 }

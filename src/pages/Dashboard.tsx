@@ -10,7 +10,7 @@ export const Dashboard: React.FC = () => {
   const stats = {
     pending: tasks.filter(task => task.status === 'pending').length,
     completed: tasks.filter(task => task.status === 'completed').length,
-    inProgress: tasks.filter(task => task.status === 'in-progress').length,
+    inProgress: tasks.filter(task => task.status === 'in_progress').length,
     total: tasks.length
   };
 
@@ -77,15 +77,15 @@ export const Dashboard: React.FC = () => {
                     {task.title}
                   </Link>
                   <span className={`ml-2 px-2 py-1 rounded-full text-xs ${task.status === 'completed' ? 'bg-green-100 text-green-800' :
-                      task.status === 'in-progress' ? 'bg-yellow-100 text-yellow-800' :
+                      task.status === 'in_progress' ? 'bg-yellow-100 text-yellow-800' : 
                         'bg-blue-100 text-blue-800'
                     }`}>
                     {task.status === 'completed' ? 'Concluída' :
-                      task.status === 'in-progress' ? 'Em Andamento' : 'Pendente'}
+                      task.status === 'in_progress' ? 'Em Andamento' : 'Pendente'} 
                   </span>
                 </div>
                 <span className="text-sm text-gray-500">
-                  {new Date(task.dueDate).toLocaleDateString('pt-BR')}
+                  {new Date(task.createdAt).toLocaleDateString('pt-BR')}
                 </span>
               </div>
             ))

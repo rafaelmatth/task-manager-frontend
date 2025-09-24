@@ -9,13 +9,11 @@ import { TaskFormData } from '../../store/types';
 export const TasksEdit: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const { getTaskById, editTask, removeTask, loading } = useTaskStore();
+  const { getTaskById, updateTask, deleteTask, loading } = useTaskStore();
   
   const [formData, setFormData] = useState<TaskFormData>({
     title: '',
     description: '',
-    dueDate: '',
-    priority: 'medium',
     status: 'pending'
   });
 
@@ -26,9 +24,7 @@ export const TasksEdit: React.FC = () => {
       if (task) {
         setFormData({
           title: task.title,
-          description: task.description,
-          dueDate: task.dueDate,
-          priority: task.priority,
+          description: task.description || '',
           status: task.status
         });
       }
@@ -49,7 +45,7 @@ export const TasksEdit: React.FC = () => {
     }
 
     try {
-      await editTask(parseInt(id), formData);
+      await updateTask(parseInt(id), formData);
       navigate('/tasks');
     } catch (error) {
       alert('Erro ao atualizar tarefa. Tente novamente.');
@@ -68,7 +64,7 @@ export const TasksEdit: React.FC = () => {
 
     if (task && window.confirm(`Tem certeza que deseja excluir a tarefa "${task.title}"?`)) {
       try {
-        await removeTask(taskId);
+        await deleteTask(taskId);
         navigate('/tasks');
       } catch (error) {
         alert('Erro ao excluir tarefa. Tente novamente.');
@@ -127,44 +123,18 @@ export const TasksEdit: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Input
-              label="Data de Vencimento"
-              type="date"
-              value={formData.dueDate}
-              onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
-              disabled={loading}
-            />
-
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Prioridade
-              </label>
-              <select
-                value={formData.priority}
-                onChange={(e) => setFormData({ ...formData, priority: e.target.value as 'low' | 'medium' | 'high' })}
-                disabled={loading}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
-              >
-                <option value="low">Baixa</option>
-                <option value="medium">Média</option>
-                <option value="high">Alta</option>
-              </select>
-            </div>
-          </div>
-
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
               Status
             </label>
             <select
               value={formData.status}
-              onChange={(e) => setFormData({ ...formData, status: e.target.value as 'pending' | 'in-progress' | 'completed' })}
+              onChange={(e) => setFormData({ ...formData, status: e.target.value as 'pending' | 'in_progress' | 'completed' })}
               disabled={loading}
               className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             >
               <option value="pending">Pendente</option>
-              <option value="in-progress">Em Andamento</option>
+              <option value="in_progress">Em Andamento</option>
               <option value="completed">Concluída</option>
             </select>
           </div>

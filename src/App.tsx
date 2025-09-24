@@ -18,65 +18,65 @@ function App() {
   return (
     <>
       <ToastProvider />    <Router>
-      <Routes>
-        {/* Rotas públicas */}
-        <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Register />} />
+        <Routes>
+          {/* Rotas públicas */}
+          <Route path="/" element={<Landing />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
 
-        {/* Rotas protegidas */}
-        <Route path="/tasks" element={
-          <ProtectedRoute>
-            <Layout>
-              <Tasks />
-            </Layout>
-          </ProtectedRoute>
-        } />
-        
-        <Route path="/tasks/create" element={
-          <ProtectedRoute>
-            <Layout>
-              <TasksCreate />
-            </Layout>
-          </ProtectedRoute>
-        } />
-        
-        <Route path="/tasks/edit/:id" element={
-          <ProtectedRoute>
-            <Layout>
-              <TasksEdit />
-            </Layout>
-          </ProtectedRoute>
-        } />
-        
-        <Route path="/tasks/view/:id" element={
-          <ProtectedRoute>
-            <Layout>
-              <TaskView />
-            </Layout>
-          </ProtectedRoute>
-        } />
-        
-        <Route path="/" element={
-          <ProtectedRoute>
-            <Layout>
-              <Dashboard />
-            </Layout>
-          </ProtectedRoute>
-        } />
-        
-        
-        <Route path="/profile" element={
-          <ProtectedRoute>
-            <Layout>
-              <Profile />
-            </Layout>
-          </ProtectedRoute>
-        } />
+          {/* Rotas protegidas */}
+          <Route path="/tasks" element={
+            <ProtectedRoute>
+              <Layout>
+                <Tasks />
+              </Layout>
+            </ProtectedRoute>
+          } />
 
-        <Route path="*" element={<div>Página não encontrada</div>} />
-      </Routes>
-    </Router>
+          <Route path="/tasks/create" element={
+            <ProtectedRoute>
+              <Layout>
+                <TasksCreate />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/tasks/edit/:id" element={
+            <ProtectedRoute>
+              <Layout>
+                <TasksEdit />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/tasks/view/:id" element={
+            <ProtectedRoute>
+              <Layout>
+                <TaskView />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <Layout>
+                <Dashboard />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+
+          <Route path="/profile" element={
+            <ProtectedRoute>
+              <Layout>
+                <Profile />
+              </Layout>
+            </ProtectedRoute>
+          } />
+
+          <Route path="*" element={<div>Página não encontrada</div>} />
+        </Routes>
+      </Router>
     </>
   );
 }

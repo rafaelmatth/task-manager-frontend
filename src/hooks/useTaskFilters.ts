@@ -1,17 +1,15 @@
 import { useMemo } from 'react';
 import { Task } from '../store/types';
 
-export const useTaskFilters = (tasks: Task[], filters: { search: string; status: string; priority: string }) => {
+export const useTaskFilters = (tasks: Task[], filters: { search: string; status: string }) => { // Removido priority
   const filteredTasks = useMemo(() => {
     return tasks.filter(task => {
-      const matchesSearch = !filters.search || 
+      const matchesSearch = !filters.search ||
         task.title.toLowerCase().includes(filters.search.toLowerCase()) ||
-        task.description.toLowerCase().includes(filters.search.toLowerCase());
-      
-      const matchesStatus = !filters.status || task.status === filters.status;
-      const matchesPriority = !filters.priority || task.priority === filters.priority;
+        (task.description && task.description.toLowerCase().includes(filters.search.toLowerCase()));
 
-      return matchesSearch && matchesStatus && matchesPriority;
+      const matchesStatus = !filters.status || task.status === filters.status;
+      return matchesSearch && matchesStatus;
     });
   }, [tasks, filters]);
 
