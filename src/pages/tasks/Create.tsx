@@ -3,10 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
+import { useTaskStore } from '../../store/taskStore';
+import { TaskFormData } from '../../store/types';
 
 export const TasksCreate: React.FC = () => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState({
+  const { createTask, loading } = useTaskStore();
+  
+  const [formData, setFormData] = useState<TaskFormData>({
     title: '',
     description: '',
     dueDate: '',
@@ -14,12 +18,20 @@ export const TasksCreate: React.FC = () => {
     status: 'pending'
   });
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Nova tarefa:', formData);
-    // Aqui você integrará com a API depois
-    alert('Tarefa criada com sucesso!');
-    navigate('/tasks');
+    
+    if (!formData.title.trim()) {
+      alert('Por favor, insira um título para a tarefa.');
+      return;
+    }
+
+    try {
+      await createTask(formData);
+      navigate('/tasks');
+    } catch (error) {
+      alert('Erro ao criar tarefa. Tente novamente.');
+    }
   };
 
   const handleCancel = () => {
@@ -30,7 +42,7 @@ export const TasksCreate: React.FC = () => {
     <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Nova Tarefa</h1>
-        <Button variant="secondary" onClick={handleCancel}>
+        <Button variant="secondary" onClick={handleCancel} disabled={loading}>
           Cancelar
         </Button>
       </div>
@@ -43,6 +55,7 @@ export const TasksCreate: React.FC = () => {
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             placeholder="Digite o título da tarefa"
             required
+            disabled={loading}
           />
 
           <div>
@@ -54,7 +67,8 @@ export const TasksCreate: React.FC = () => {
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Descreva a tarefa em detalhes"
               rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              disabled={loading}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -64,6 +78,7 @@ export const TasksCreate: React.FC = () => {
               type="date"
               value={formData.dueDate}
               onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+              disabled={loading}
             />
 
             <div>
@@ -72,8 +87,9 @@ export const TasksCreate: React.FC = () => {
               </label>
               <select
                 value={formData.priority}
-                onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                onChange={(e) => setFormData({ ...formData, priority: e.target.value as 'low' | 'medium' | 'high' })}
+                disabled={loading}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
               >
                 <option value="low">Baixa</option>
                 <option value="medium">Média</option>
@@ -88,8 +104,9 @@ export const TasksCreate: React.FC = () => {
             </label>
             <select
               value={formData.status}
-              onChange={(e) => setFormData({ ...formData, status: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              onChange={(e) => setFormData({ ...formData, status: e.target.value as 'pending' | 'in-progress' | 'completed' })}
+              disabled={loading}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             >
               <option value="pending">Pendente</option>
               <option value="in-progress">Em Andamento</option>
@@ -98,11 +115,11 @@ export const TasksCreate: React.FC = () => {
           </div>
 
           <div className="flex justify-end space-x-3 pt-4">
-            <Button type="button" variant="secondary" onClick={handleCancel}>
+            <Button type="button" variant="secondary" onClick={handleCancel} disabled={loading}>
               Cancelar
             </Button>
-            <Button type="submit">
-              Criar Tarefa
+            <Button type="submit" disabled={loading}>
+              {loading ? 'Criando...' : 'Criar Tarefa'}
             </Button>
           </div>
         </form>

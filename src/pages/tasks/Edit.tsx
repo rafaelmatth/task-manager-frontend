@@ -3,59 +3,101 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
-
-// Mock data - depois substituirá pela API
-type Priority = 'low' | 'medium' | 'high';
-type Status = 'pending' | 'in-progress' | 'completed';
-
-const mockTask = {
-  id: 1,
-  title: 'Reunião com cliente',
-  description: 'Reunião para alinhamento do projeto X',
-  dueDate: '2024-01-15',
-  priority: 'high' as Priority,
-  status: 'pending' as Status
-};
+import { useTaskStore } from '../../store/taskStore';
+import { TaskFormData } from '../../store/types';
 
 export const TasksEdit: React.FC = () => {
   const navigate = useNavigate();
   const { id } = useParams<{ id: string }>();
-  const [formData, setFormData] = useState(mockTask);
+  const { getTaskById, editTask, removeTask, loading } = useTaskStore();
+  
+  const [formData, setFormData] = useState<TaskFormData>({
+    title: '',
+    description: '',
+    dueDate: '',
+    priority: 'medium',
+    status: 'pending'
+  });
 
-  // Simular carregamento da tarefa
   useEffect(() => {
     if (id) {
-      // Aqui você buscará a tarefa da API
-      console.log('Carregando tarefa ID:', id);
+      const taskId = parseInt(id);
+      const task = getTaskById(taskId);
+      if (task) {
+        setFormData({
+          title: task.title,
+          description: task.description,
+          dueDate: task.dueDate,
+          priority: task.priority,
+          status: task.status
+        });
+      }
     }
-  }, [id]);
+  }, [id, getTaskById]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    console.log('Tarefa atualizada:', formData);
-    // Aqui você integrará com a API depois
-    alert('Tarefa atualizada com sucesso!');
-    navigate('/tasks');
+    
+    if (!formData.title.trim()) {
+      alert('Por favor, insira um título para a tarefa.');
+      return;
+    }
+
+    if (!id) {
+      alert('ID da tarefa não encontrado.');
+      return;
+    }
+
+    try {
+      await editTask(parseInt(id), formData);
+      navigate('/tasks');
+    } catch (error) {
+      alert('Erro ao atualizar tarefa. Tente novamente.');
+    }
   };
 
   const handleCancel = () => {
     navigate('/tasks');
   };
 
-  const handleDelete = () => {
-    if (window.confirm('Tem certeza que deseja excluir esta tarefa?')) {
-      console.log('Excluindo tarefa ID:', id);
-      // Aqui você integrará com a API depois
-      alert('Tarefa excluída com sucesso!');
-      navigate('/tasks');
+  const handleDelete = async () => {
+    if (!id) return;
+
+    const taskId = parseInt(id);
+    const task = getTaskById(taskId);
+
+    if (task && window.confirm(`Tem certeza que deseja excluir a tarefa "${task.title}"?`)) {
+      try {
+        await removeTask(taskId);
+        navigate('/tasks');
+      } catch (error) {
+        alert('Erro ao excluir tarefa. Tente novamente.');
+      }
     }
   };
+
+  if (!id) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="text-red-600">Tarefa não encontrada</div>
+      </div>
+    );
+  }
+
+  const task = getTaskById(parseInt(id));
+  if (!task) {
+    return (
+      <div className="flex justify-center items-center h-64">
+        <div className="text-red-600">Tarefa não encontrada</div>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-2xl mx-auto">
       <div className="flex items-center justify-between mb-6">
         <h1 className="text-3xl font-bold text-gray-900">Editar Tarefa</h1>
-        <Button variant="secondary" onClick={handleCancel}>
+        <Button variant="secondary" onClick={handleCancel} disabled={loading}>
           Voltar
         </Button>
       </div>
@@ -68,6 +110,7 @@ export const TasksEdit: React.FC = () => {
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
             placeholder="Digite o título da tarefa"
             required
+            disabled={loading}
           />
 
           <div>
@@ -79,7 +122,8 @@ export const TasksEdit: React.FC = () => {
               onChange={(e) => setFormData({ ...formData, description: e.target.value })}
               placeholder="Descreva a tarefa em detalhes"
               rows={4}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              disabled={loading}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             />
           </div>
 
@@ -89,6 +133,7 @@ export const TasksEdit: React.FC = () => {
               type="date"
               value={formData.dueDate}
               onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
+              disabled={loading}
             />
 
             <div>
@@ -98,7 +143,8 @@ export const TasksEdit: React.FC = () => {
               <select
                 value={formData.priority}
                 onChange={(e) => setFormData({ ...formData, priority: e.target.value as 'low' | 'medium' | 'high' })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                disabled={loading}
+                className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
               >
                 <option value="low">Baixa</option>
                 <option value="medium">Média</option>
@@ -114,7 +160,8 @@ export const TasksEdit: React.FC = () => {
             <select
               value={formData.status}
               onChange={(e) => setFormData({ ...formData, status: e.target.value as 'pending' | 'in-progress' | 'completed' })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+              disabled={loading}
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:bg-gray-100 disabled:cursor-not-allowed"
             >
               <option value="pending">Pendente</option>
               <option value="in-progress">Em Andamento</option>
@@ -123,16 +170,16 @@ export const TasksEdit: React.FC = () => {
           </div>
 
           <div className="flex justify-between items-center pt-4 border-t border-gray-200">
-            <Button type="button" variant="danger" onClick={handleDelete}>
-              Excluir Tarefa
+            <Button type="button" variant="danger" onClick={handleDelete} disabled={loading}>
+              {loading ? 'Excluindo...' : 'Excluir Tarefa'}
             </Button>
             
             <div className="flex space-x-3">
-              <Button type="button" variant="secondary" onClick={handleCancel}>
+              <Button type="button" variant="secondary" onClick={handleCancel} disabled={loading}>
                 Cancelar
               </Button>
-              <Button type="submit">
-                Salvar Alterações
+              <Button type="submit" disabled={loading}>
+                {loading ? 'Salvando...' : 'Salvar Alterações'}
               </Button>
             </div>
           </div>
