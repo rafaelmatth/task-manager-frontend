@@ -1,13 +1,23 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { useTasks } from '../hooks/useTasks';
 import { useTaskStore } from '../store/taskStore';
+import { TaskFilters } from '../components/tasks/TaskFilters';
+import { useTaskFilters } from '../hooks/useTaskFilters';
 
 export const Tasks: React.FC = () => {
   const { tasks, loading, error } = useTasks();
   const { removeTask } = useTaskStore();
+
+  const [filters, setFilters] = useState({
+    search: '',
+    status: '',
+    priority: ''
+  });
+
+  const filteredTasks = useTaskFilters(tasks, filters);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -56,10 +66,35 @@ export const Tasks: React.FC = () => {
         </Link>
       </div>
 
+      {/* Filtros */}
+      <TaskFilters filters={filters} onFiltersChange={setFilters} />
+
+      {/* Estatísticas dos filtros */}
+      <div className="flex justify-between items-center">
+        <span className="text-sm text-gray-600">
+          Mostrando {filteredTasks.length} de {tasks.length} tarefas
+          {filters.search && ` • Busca: "${filters.search}"`}
+          {filters.status && ` • Status: ${filters.status}`}
+          {filters.priority && ` • Prioridade: ${filters.priority}`}
+        </span>
+
+        {(filters.search || filters.status || filters.priority) && (
+          <button
+            onClick={() => setFilters({ search: '', status: '', priority: '' })}
+            className="text-sm text-primary-600 hover:text-primary-800"
+          >
+            Limpar filtros
+          </button>
+        )}
+      </div>
+
+      {/* Lista de tarefas (usar filteredTasks em vez de tasks) */}
       <Card className="p-6">
-        {tasks.length === 0 ? (
+        {filteredTasks.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-gray-600">Nenhuma tarefa encontrada.</p>
+            <p className="text-gray-600">
+              {tasks.length === 0 ? 'Nenhuma tarefa encontrada.' : 'Nenhuma tarefa corresponde aos filtros.'}
+            </p>
             <Link to="/tasks/create">
               <Button className="mt-4">Criar Primeira Tarefa</Button>
             </Link>
@@ -77,19 +112,19 @@ export const Tasks: React.FC = () => {
                 </tr>
               </thead>
               <tbody>
-                {tasks.map((task) => (
+                {filteredTasks.map((task) => (
                   <tr key={task.id} className="border-b border-gray-100 hover:bg-gray-50">
                     <td className="py-3 px-4 font-medium">{task.title}</td>
                     <td className="py-3 px-4">
                       <span className={`font-medium ${getPriorityColor(task.priority)}`}>
-                        {task.priority === 'high' ? 'Alta' : 
-                         task.priority === 'medium' ? 'Média' : 'Baixa'}
+                        {task.priority === 'high' ? 'Alta' :
+                          task.priority === 'medium' ? 'Média' : 'Baixa'}
                       </span>
                     </td>
                     <td className="py-3 px-4">
                       <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(task.status)}`}>
-                        {task.status === 'completed' ? 'Concluída' : 
-                         task.status === 'in-progress' ? 'Em Andamento' : 'Pendente'}
+                        {task.status === 'completed' ? 'Concluída' :
+                          task.status === 'in-progress' ? 'Em Andamento' : 'Pendente'}
                       </span>
                     </td>
                     <td className="py-3 px-4">{new Date(task.dueDate).toLocaleDateString('pt-BR')}</td>
@@ -97,7 +132,7 @@ export const Tasks: React.FC = () => {
                       <Link to={`/tasks/edit/${task.id}`} className="text-blue-600 hover:text-blue-800 text-sm">
                         Editar
                       </Link>
-                      <button 
+                      <button
                         onClick={() => handleDelete(task.id, task.title)}
                         className="text-red-600 hover:text-red-800 text-sm"
                       >
@@ -113,7 +148,8 @@ export const Tasks: React.FC = () => {
       </Card>
 
       <div className="text-sm text-gray-600">
-        Total de {tasks.length} tarefa{tasks.length !== 1 ? 's' : ''}
+        Total de {filteredTasks.length} tarefa{filteredTasks.length !== 1 ? 's' : ''} filtrada{filteredTasks.length !== 1 ? 's' : ''}
+        {tasks.length !== filteredTasks.length && ` de ${tasks.length} no total`}
       </div>
     </div>
   );

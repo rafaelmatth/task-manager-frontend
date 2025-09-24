@@ -27,9 +27,6 @@ export const Layout: React.FC<LayoutProps> = ({ children }) => {
               <Link to="/tasks" className={`font-medium ${isActive('/tasks')}`}>
                 Tarefas
               </Link>
-              <Link to="/projects" className={`font-medium ${isActive('/projects')}`}>
-                Projetos
-              </Link>
               <Link to="/profile" className={`font-medium ${isActive('/profile')}`}>
                 Perfil
               </Link>

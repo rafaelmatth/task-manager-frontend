@@ -1,16 +1,24 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTaskStore } from '../store/taskStore';
 
 export const useTasks = () => {
+  const [isHydrated, setIsHydrated] = useState(false);
   const { tasks, loading, error, fetchTasks } = useTaskStore();
 
   useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
+    const hydrate = async () => {
+      await fetchTasks();
+      setIsHydrated(true);
+    };
+    
+    if (!isHydrated) {
+      hydrate();
+    }
+  }, [isHydrated, fetchTasks]);
 
   return {
     tasks,
-    loading,
+    loading: loading || !isHydrated,
     error,
     refetch: fetchTasks
   };

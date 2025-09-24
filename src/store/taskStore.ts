@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { persist } from 'zustand/middleware';
+import toast from 'react-hot-toast';
 import { Task, TaskFormData } from './types';
 
 interface TaskStore {
@@ -54,87 +56,98 @@ const initialTasks: Task[] = [
   }
 ];
 
-export const useTaskStore = create<TaskStore>((set, get) => ({
-  tasks: initialTasks,
-  loading: false,
-  error: null,
+export const useTaskStore = create<TaskStore>()(
+  persist(
+    (set, get) => ({
+      tasks: initialTasks,
+      loading: false,
+      error: null,
 
-  // Synchronous actions
-  setTasks: (tasks) => set({ tasks }),
-  
-  addTask: (taskData) => {
-    const newTask: Task = {
-      id: Math.max(0, ...get().tasks.map(t => t.id)) + 1,
-      ...taskData,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString()
-    };
-    set(state => ({ tasks: [...state.tasks, newTask] }));
-  },
+      // Synchronous actions
+      setTasks: (tasks) => set({ tasks }),
+      
+      addTask: (taskData) => {
+        const newTask: Task = {
+          id: Math.max(0, ...get().tasks.map(t => t.id)) + 1,
+          ...taskData,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        set(state => ({ tasks: [...state.tasks, newTask] }));
+      },
 
-  updateTask: (id, taskData) => {
-    set(state => ({
-      tasks: state.tasks.map(task =>
-        task.id === id
-          ? { ...task, ...taskData, updatedAt: new Date().toISOString() }
-          : task
-      )
-    }));
-  },
+      updateTask: (id, taskData) => {
+        set(state => ({
+          tasks: state.tasks.map(task =>
+            task.id === id
+              ? { ...task, ...taskData, updatedAt: new Date().toISOString() }
+              : task
+          )
+        }));
+      },
 
-  deleteTask: (id) => {
-    set(state => ({ tasks: state.tasks.filter(task => task.id !== id) }));
-  },
+      deleteTask: (id) => {
+        set(state => ({ tasks: state.tasks.filter(task => task.id !== id) }));
+      },
 
-  getTaskById: (id) => {
-    return get().tasks.find(task => task.id === id);
-  },
+      getTaskById: (id) => {
+        return get().tasks.find(task => task.id === id);
+      },
 
-  // Async actions (simulated API)
-  fetchTasks: async () => {
-    set({ loading: true, error: null });
-    try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 500));
-      set({ tasks: initialTasks, loading: false });
-    } catch (error) {
-      set({ error: 'Erro ao carregar tarefas', loading: false });
+      // Async actions atualizadas com toasts
+      fetchTasks: async () => {
+        set({ loading: true, error: null });
+        try {
+          await new Promise(resolve => setTimeout(resolve, 500));
+          set({ loading: false });
+        } catch (error) {
+          set({ error: 'Erro ao carregar tarefas', loading: false });
+          toast.error('Erro ao carregar tarefas');
+        }
+      },
+
+      createTask: async (taskData) => {
+        set({ loading: true, error: null });
+        try {
+          await new Promise(resolve => setTimeout(resolve, 300));
+          get().addTask(taskData);
+          set({ loading: false });
+          toast.success('Tarefa criada com sucesso!');
+        } catch (error) {
+          set({ error: 'Erro ao criar tarefa', loading: false });
+          toast.error('Erro ao criar tarefa');
+        }
+      },
+
+      editTask: async (id, taskData) => {
+        set({ loading: true, error: null });
+        try {
+          await new Promise(resolve => setTimeout(resolve, 300));
+          get().updateTask(id, taskData);
+          set({ loading: false });
+          toast.success('Tarefa atualizada com sucesso!');
+        } catch (error) {
+          set({ error: 'Erro ao atualizar tarefa', loading: false });
+          toast.error('Erro ao atualizar tarefa');
+        }
+      },
+
+      removeTask: async (id) => {
+        set({ loading: true, error: null });
+        try {
+          await new Promise(resolve => setTimeout(resolve, 300));
+          get().deleteTask(id);
+          set({ loading: false });
+          toast.success('Tarefa excluída com sucesso!');
+        } catch (error) {
+          set({ error: 'Erro ao excluir tarefa', loading: false });
+          toast.error('Erro ao excluir tarefa');
+        }
+      }
+    }),
+    {
+      name: 'task-storage', // Nome para o localStorage
+      skipHydration: false, // Mudar para false para habilitar a hidratação
     }
-  },
-
-  createTask: async (taskData) => {
-    set({ loading: true, error: null });
-    try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 300));
-      get().addTask(taskData);
-      set({ loading: false });
-    } catch (error) {
-      set({ error: 'Erro ao criar tarefa', loading: false });
-    }
-  },
-
-  editTask: async (id, taskData) => {
-    set({ loading: true, error: null });
-    try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 300));
-      get().updateTask(id, taskData);
-      set({ loading: false });
-    } catch (error) {
-      set({ error: 'Erro ao atualizar tarefa', loading: false });
-    }
-  },
-
-  removeTask: async (id) => {
-    set({ loading: true, error: null });
-    try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 300));
-      get().deleteTask(id);
-      set({ loading: false });
-    } catch (error) {
-      set({ error: 'Erro ao excluir tarefa', loading: false });
-    }
-  }
-}));
+  )
+);
