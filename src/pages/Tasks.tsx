@@ -1,11 +1,12 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { TaskFilters } from '../components/tasks/TaskFilters';
 import { Pagination } from '../components/ui/Pagination';
 import { useTaskStore } from '../store/taskStore';
-import { TasksFilters } from '../services/taskService';
+import { Task, TasksFilters } from '../services/taskService';
+import { ConfirmationModal } from '../components/ui/ConfirmationModal';
 import { useDebounce } from '../hooks/useDebounce';
 import { useTaskFilters } from '../hooks/useTaskFilters';
 
@@ -26,6 +27,8 @@ export const Tasks: React.FC = () => {
 
 
   const [searchInput, setSearchInput] = useState('');
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [taskToDelete, setTaskToDelete] = useState<Task | null>(null);
 
   const [statusFilter, setStatusFilter] = useState('');
 
@@ -37,19 +40,16 @@ export const Tasks: React.FC = () => {
   }), [debouncedSearch, statusFilter]);
 
   const filteredTasks = useTaskFilters(tasks, filters);
-  const handleSearchChange = (newFilters: TasksFilters) => {
-    setSearchInput(newFilters.search || '');
-    setStatusFilter(newFilters.status || '');
-  };
 
   const handleClearFilters = () => {
     setSearchInput('');
     setStatusFilter('');
   };
 
+  const memoizedFetchTasks = useCallback(fetchTasks, []);
   useEffect(() => {
-    fetchTasks(filters);
-  }, [currentPage, filters, fetchTasks]);
+    memoizedFetchTasks({ ...filters, page: currentPage });
+  }, [currentPage, filters, memoizedFetchTasks]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -59,10 +59,16 @@ export const Tasks: React.FC = () => {
     }
   };
 
-  const handleDelete = async (id: number, title: string) => {
-    if (window.confirm(`Tem certeza que deseja excluir a tarefa "${title}"?`)) {
-      await deleteTask(id);
-      fetchTasks(filters);
+  const openDeleteModal = (task: Task) => {
+    setTaskToDelete(task);
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (taskToDelete) {
+      await deleteTask(taskToDelete.id);
+      setTaskToDelete(null);
+      setIsDeleteModalOpen(false);
     }
   };
 
@@ -103,7 +109,7 @@ export const Tasks: React.FC = () => {
 
       <TaskFilters
         filters={{ search: searchInput, status: statusFilter }}
-        onFiltersChange={handleSearchChange}
+        onFiltersChange={handleFilterChange}
       />
 
       <div className="flex justify-between items-center">
@@ -174,7 +180,7 @@ export const Tasks: React.FC = () => {
                         Editar
                       </Link>
                       <button
-                        onClick={() => handleDelete(task.id, task.title)}
+                        onClick={() => openDeleteModal(task)}
                         className="text-red-600 hover:text-red-800 text-sm"
                       >
                         Excluir
@@ -194,6 +200,17 @@ export const Tasks: React.FC = () => {
         itemsPerPage={itemsPerPage}
         onPageChange={handlePageChange}
       />
+
+      {taskToDelete && (
+        <ConfirmationModal
+          isOpen={isDeleteModalOpen}
+          onClose={() => setIsDeleteModalOpen(false)}
+          onConfirm={handleDeleteConfirm}
+          title="Confirmar Exclusão"
+          message={`Tem certeza que deseja excluir a tarefa "${taskToDelete.title}"?`}
+          variant="danger"
+        />
+      )}
     </div>
   );
 };

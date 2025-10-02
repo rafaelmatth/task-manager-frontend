@@ -3,9 +3,20 @@ import { Card } from '../components/ui/Card';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useAuthStore } from '../store/authStore';
+import { ConfirmationModal } from '../components/ui/ConfirmationModal';
+
+const getInitials = (name: string) => {
+  return name
+    .split(' ')
+    .map(word => word[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+};
 
 export const Profile: React.FC = () => {
   const { user, logout } = useAuthStore();
+  const [isLogoutModalOpen, setIsLogoutModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || '',
     email: user?.email || ''
@@ -17,9 +28,8 @@ export const Profile: React.FC = () => {
   };
 
   const handleLogout = () => {
-    if (window.confirm('Tem certeza que deseja sair?')) {
-      logout();
-    }
+    logout();
+    setIsLogoutModalOpen(false);
   };
 
   if (!user) {
@@ -30,21 +40,11 @@ export const Profile: React.FC = () => {
     );
   }
 
-  // Função para obter as iniciais do nome
-  const getInitials = (name: string) => {
-    return name
-      .split(' ')
-      .map(word => word[0])
-      .join('')
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex justify-between items-center">
         <h1 className="text-3xl font-bold text-gray-900">Meu Perfil</h1>
-        <Button variant="danger" onClick={handleLogout}>
+        <Button variant="danger" onClick={() => setIsLogoutModalOpen(true)}>
           Sair
         </Button>
       </div>
@@ -96,6 +96,16 @@ export const Profile: React.FC = () => {
           </div>
         </form>
       </Card>
+
+      <ConfirmationModal
+        isOpen={isLogoutModalOpen}
+        onClose={() => setIsLogoutModalOpen(false)}
+        onConfirm={handleLogout}
+        title="Confirmar Saída"
+        message="Tem certeza que deseja sair da sua conta?"
+        confirmText="Sair"
+        variant="danger"
+      />
     </div>
   );
 };
